@@ -1,0 +1,76 @@
+recipe_version: "2"
+model: primitive-ai/Ling-3.2-air-NVFP4A16
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-e5530ce
+max_nodes: 1
+metadata:
+  description: |
+    inclusionAI's Ling-3.2-air (bailing_moe_v3_vl: 35 KDA + 7 MLA layers, 512 routed experts, top-8) on one GB10,
+    served from Primitive AI's NVFP4A16 checkpoint (routed experts NVFP4, everything else BF16) in SparkLing's
+    Spark mode: NVFP4 prompt and decode paths, Ling's own next-token predictor drafting one token, prefix caching,
+    BF16 KV, 256K context. Text only.
+    Credit: the Ling engine, kernels, MTP and Air-VL loader are Atlas-Inf/atlas#411 by @data-angel (SparkLing,
+    github.com/Enntity/SparkLing). This recipe carries SparkLing's spark profile (install/serve.py) onto Atlas main.
+    Licenses: Ling-3.2-air is the publisher's license (see the model card); Atlas is AGPL-3.0-only.
+      ATLAS_LING_NVFP4_DECODE=1 (+ EXPERT_UNION, SKINNY_MMA, MLA_PREFIX_SKIP)  NVFP4 decode projections
+      ATLAS_MARCONI_EXACT=1 ATLAS_EXACT_DIRECT=1                                exact prefix-cache hits restore KDA state
+      ATLAS_LING_W4A4_PREFILL=1 ATLAS_BF16_GEMM_CUTLASS=1                       NVFP4 prompt path (8192-token prefill chunks)
+      --speculative --num-drafts 1 --mtp-quantization bf16                      the checkpoint's embedded MTP head drafts
+      ATLAS_LING_MTP_QUANT_HEAD=1 ATLAS_MTP_MAX_SEQS=8                          drafting for up to 8 sequences
+    Tested revision: primitive-ai/Ling-3.2-air-NVFP4A16 3a78e58506316b5b9b7d06037910c3f4abdd291f (SparkLing's pin;
+    not pinned here: Atlas resolves an HF id offline through refs/main).
+    REFERENCE NUMBERS (atlas#411, one GB10, same checkpoint, 40K context, speculation off): C1 prose 43.70 tok/s vs vLLM
+      21.60; C4 83.8 vs 78.8; C8 115.4 vs 123.2 (vLLM ahead). With one MTP draft: 59.0 / 50.5 / 54.0 tok/s
+      counting / prose / Python (64-token greedy). 256K: recalled a key planted at the start of 262,132 tokens.
+    RECIPE VET: NOT YET RUN through sparkrun on this image. Atlas main 4f763f9 (#411 + the 12-01 batch) served this checkpoint
+      on sparky with plain flags (quality 40/40 + 12/12 at C1 and C4, tools 14/14, greedy C1 == C1 == C8 8/8), ~27.6 tok/s
+      single-stream without the Spark-mode switches above. The original FP8 checkpoint (inclusionAI/Ling-3.2-air) is not
+      this recipe: atlas#439 (greedy not reproducible run to run on the FP8 strict path).
+    Image = Atlas main e5530ce4d (#411 plus #442/#443 fatbins, no cold PTX JIT). Needs main 4175fcc32 (#411) or later.
+  maintainer: Atlas
+  category: agent
+  model_params: "MoE, 512 routed experts top-8 (35 KDA + 7 MLA layers)"
+  model_dtype: nvfp4
+  quantization: "NVFP4A16 routed experts (checkpoint), BF16 elsewhere; NVFP4 decode/prefill projections built at load"
+  kv_dtype: bf16
+  updated: "2026-12-03"
+
+env:
+  ATLAS_MAX_BODY_BYTES: "268435456"
+  ATLAS_SSM_DECODE_RING: "0"
+  ATLAS_LING_NVFP4_DECODE: "1"
+  ATLAS_LING_EXPERT_UNION: "tensor"
+  ATLAS_SKINNY_MMA: "1"
+  ATLAS_MLA_PREFIX_SKIP: "1"
+  ATLAS_MARCONI_EXACT: "1"
+  ATLAS_EXACT_DIRECT: "1"
+  ATLAS_LING_W4A4_PREFILL: "1"
+  ATLAS_BF16_GEMM_CUTLASS: "1"
+  ATLAS_LING_MTP_QUANT_HEAD: "1"
+  ATLAS_MTP_MAX_SEQS: "8"
+
+distribution_config:
+  models:
+    entries:
+      - name: primitive-ai/Ling-3.2-air-NVFP4A16
+
+defaults:
+  host: 0.0.0.0
+  port: 8888
+  served_model_name: ling-3.2-air
+  gpu_memory_utilization: 0.85
+  max_model_len: 262144
+  max_num_seqs: 8
+
+command: |
+  spark serve primitive-ai/Ling-3.2-air-NVFP4A16 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target ling-3.2-air \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-num-seqs {max_num_seqs} --max-batch-size {max_num_seqs} \
+    --max-seq-len {max_model_len} --max-prefill-tokens 8192 \
+    --enable-prefix-caching \
+    --request-timeout 3600 --oom-guard-mb 4096 \
+    --speculative --num-drafts 1 --mtp-quantization bf16 \
+    --no-tui
