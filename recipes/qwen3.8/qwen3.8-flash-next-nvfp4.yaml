@@ -293,6 +293,21 @@ metadata:
   quantization: nvfp4
   kv_dtype: bf16
 
+env:
+  # Byte-identical prefill kernels validated in Atlas's qwen4exp harnesses.
+  # These are the single-node counterparts of the TP2 recipe's prefill levers;
+  # distributed/SP-only levers stay off.
+  ATLAS_QWEN4EXP_PREFILL_MOE: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_NODUP: "1"
+  ATLAS_QWEN4EXP_PREFILL_HC: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
+  ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
+  ATLAS_QWEN4EXP_PREFILL_GDN: "1"
+  ATLAS_QWEN4EXP_PREFILL_FP8_W2: "1"
+  ATLAS_PLE_WARM_BG: "1"
+
 defaults:
   port: 8889
   host: 0.0.0.0
