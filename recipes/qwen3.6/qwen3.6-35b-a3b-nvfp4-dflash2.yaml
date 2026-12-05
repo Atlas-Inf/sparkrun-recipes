@@ -1,0 +1,82 @@
+recipe_version: "2"
+model: nvidia/Qwen3.6-35B-A3B-NVFP4
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-851d752
+max_nodes: 1
+
+metadata:
+  description: |
+    Qwen3.6-35B-A3B (nvidia modelopt NVFP4) paired with incoai/Qwen3.6-35B-A3B-DFlash2
+    at gamma=3 (2 drafts, 3 verify rows — optimal for A3B's per-row MoE expert reads)
+    on one GB10. Runs BF16 KV with shared-scan decode attention (atlas#481),
+    ATLAS_SKINNY_MMA, GPU candidate verification (atlas#478), warm context restore
+    (window 4096), and NVFP4 drafter twins.
+
+    MEASURED (sparky GB10, 2026-12-04/05, unmodified nvidia/Qwen3.6-35B-A3B-NVFP4
+    @ 1355db6a052410cfd62085d94b58866fd0f2c3c5 + incoai/Qwen3.6-35B-A3B-DFlash2
+    @ 51ef7b6923ad6c14cb1bb41c37a9041446496ab6, AA-AgentPerf-Local default preset
+    C=1, 168/168 valid turns, prefix cache ON):
+      - n=3 repeats: 121.32 / 121.21 / 122.85 -> mean 121.79 tok/s (beats
+        TensorFold 119.2 and vLLM 94.2 on the same benchmark).
+      - Clean main-tree qualification binary (tree 851d752c3): 122.03 tok/s
+        (168/168 valid).
+      - Fidelity / KL check (23 diverse prompts incl. 4K-14K context, logprobs=20
+        vs clean baseline): KL = 0.000000, top-1 agreement 23/23 (100%),
+        max |Δlp| = 0.000.
+
+    Container image ghcr.io/atlas-inf/atlas-gb10:sha-851d752 corresponds to Atlas
+    main 851d752c3 (image build triggered on merge; sparkrun container boot not
+    yet re-run post-merge — native binary from the identical git tree qualified
+    above).
+  maintainer: atlas-inf
+  category: agent
+  model_params: 35B
+  model_dtype: nvfp4
+  quantization: nvfp4
+  kv_dtype: bf16
+  updated: "2026-12-05"
+
+env:
+  ATLAS_MAX_BODY_BYTES: "268435456"
+  ATLAS_ATTN_SHARED_SCAN: "1"
+  ATLAS_SKINNY_MMA: "1"
+  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_DFLASH_WARM_CTX: "restore"
+  ATLAS_DFLASH_NVFP4_TC: "1"
+  ATLAS_DFLASH_CTX_NVFP4: "1"
+  ATLAS_DFLASH_CONV_TWIN: "nvfp4"
+  ATLAS_DFLASH_ASYNC_UPLOADS: "1"
+  ATLAS_DFLASH_CTX_ASYNC_POS: "1"
+  ATLAS_DFLASH_SPEC_THINK: "1"
+  ATLAS_MTP_GATE_FORCE: "1"
+  ATLAS_MTP_MAX_SEQS: "1"
+  ATLAS_MTP_CATCHUP: "1"
+
+distribution_config:
+  models:
+    entries:
+      - name: nvidia/Qwen3.6-35B-A3B-NVFP4
+      - name: incoai/Qwen3.6-35B-A3B-DFlash2
+
+defaults:
+  port: 8888
+  host: 0.0.0.0
+  served_model_name: qwen3.6-35b-a3b-dflash2
+  max_model_len: 131072
+  max_num_seqs: 8
+  gpu_memory_utilization: 0.80
+
+command: |
+  spark serve nvidia/Qwen3.6-35B-A3B-NVFP4 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target qwen3.6-35b-a3b \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-seq-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --enable-prefix-caching=true \
+    --dflash --draft-model incoai/Qwen3.6-35B-A3B-DFlash2 \
+    --dflash-gamma 3 --dflash-window-size 4096 \
+    --request-timeout 3600 \
+    --no-tui
