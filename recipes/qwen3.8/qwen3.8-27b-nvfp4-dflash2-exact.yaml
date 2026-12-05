@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: nvidia/Qwen3.8-27B-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-2e4e208
+container: ghcr.io/atlas-inf/atlas-gb10:sha-851d752
 max_nodes: 1
 metadata:
   description: |
@@ -51,6 +51,18 @@ metadata:
       switch-off build at near-ties (sums reordered); each build is exact against its own serial.
       Tree verify (ATLAS_DFLASH_TREE) stays OFF: it 500s on main (fixed in atlas#368) and, fixed,
       accepts no drafts here yet; at 64 seqs it does not fit.
+    2026-12-05, sha-851d752 (atlas#474-#482): adds GPU candidate verification
+      (ATLAS_VERIFY_CANDIDATES=1, atlas#478), drafter-skipping prompt-lookup copies
+      (ATLAS_DFLASH_COPY_DRAFTS=1 + ATLAS_DFLASH_COPY_SKIP_PROPOSE=1, MATCH=8,
+      atlas#479), warm drafter context restore (window 4096), and SSE role-with-delta
+      / ignore_eos fixes (atlas#474-#476). AA-AgentPerf-Local C=1 (168/168 valid,
+      unmodified stock nvidia/Qwen3.8-27B-NVFP4 @ 482ca0f3): n=3 mean 38.79 tok/s
+      (38.29 / 39.91 / 38.17; clean main-tree qual binary single-shot 37.00), +56%
+      vs vLLM 24.9 and +12% vs HyperFlare 34.7. Fidelity: 5/5 T=0 greedy bit-exact
+      (3,145 tokens), 23-prompt apples-to-apples KL = 0.000000 (top-1 23/23, max
+      |Δlp| = 0.000). Container image sha-851d752 triggered on merge; sparkrun
+      container boot not yet re-run post-merge (native binary from the identical
+      git tree qualified above).
     request_timeout 1800: a cold 187K prompt prefills in ~345 s and a 260K one in ~617 s, past the
       server's 300 s default deadline (which cut such requests with finish_reason "timeout").
     KV at 262K x 64 is overcommitted by design (paged KV allocates on demand; one
@@ -64,12 +76,13 @@ metadata:
   model_dtype: nvfp4
   quantization: "NVFP4 (mixed precision — FP8 linear_attn/self_attn, NVFP4 MLP)"
   kv_dtype: bf16
-  updated: "2026-11-14"
+  updated: "2026-12-05"
 
 env:
   ATLAS_EXACT_VERIFY: "1"
   ATLAS_SKINNY_MMA: "1"
   ATLAS_QWEN38_PDL: "1"
+  ATLAS_QWEN38_PDL_DECODE: "1"
   ATLAS_QWEN38_DECODE_FUSE: "1"
   ATLAS_QWEN38_VERIFY_FUSE: "1"
   ATLAS_QWEN38_VERIFY_DEFER: "1"
@@ -79,6 +92,22 @@ env:
   ATLAS_DECODE_TIME_SHARE: "0.3"
   ATLAS_MTP_GATE_FORCE: "1"
   ATLAS_ATTN_SHARED_SCAN: "1"
+  ATLAS_ATTN_ROWS128: "1"
+  ATLAS_DFLASH_WARM_CTX: "restore"
+  ATLAS_DFLASH_NVFP4_TC: "1"
+  ATLAS_DFLASH_CTX_NVFP4: "1"
+  ATLAS_DFLASH_CONV_TWIN: "nvfp4"
+  ATLAS_DFLASH_ASYNC_UPLOADS: "1"
+  ATLAS_DFLASH_CTX_ASYNC_POS: "1"
+  ATLAS_DFLASH_SPEC_THINK: "1"
+  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_VERIFY_PICK_PAR: "1"
+  ATLAS_DFLASH_COPY_DRAFTS: "1"
+  ATLAS_DFLASH_COPY_SKIP_PROPOSE: "1"
+  ATLAS_DFLASH_COPY_MATCH: "8"
+  ATLAS_PREFILL_BURST: "1"
+  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
+  ATLAS_PREFILL_SRPT: "1"
 
 defaults:
   host: 0.0.0.0
@@ -91,4 +120,5 @@ defaults:
   dflash: true
   draft_model: incoai/Qwen3.8-27B-DFlash2
   dflash_gamma: 8
+  dflash_window_size: 4096
   request_timeout: 1800
