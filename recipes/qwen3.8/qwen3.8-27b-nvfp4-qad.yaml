@@ -64,18 +64,25 @@ metadata:
       0 serve ERROR/panic lines.
     request_timeout 1800, KV overcommit at 262K x 64, and "keep speculation ON": as in
     qwen3.8-27b-nvfp4-dflash2-exact.
+    2026-12-06, sha-85960b7 (atlas#474-#487): folds in GPU candidate verification
+    (atlas#478), drafter-skipping prompt-lookup copies (atlas#479, MATCH=8), warm
+    drafter context restore (window 4096) + NVFP4 drafter twins, and shared QKV lowp
+    quant reuse (atlas#485). SPARKRUN VET (sparky GB10, 2026-12-06, sha-85960b7):
+    clean boot at max_num_seqs=64, 0 unresolved kernels, 0 errors, native FP8 attn +
+    GDN loader + copy-skip engaged, first-delta SSE role verified, 40-66 tok/s observed.
   maintainer: Atlas
   category: agent
   model_params: 27B dense hybrid (48 GDN linear-attn + 16 softmax-attn layers)
   model_dtype: nvfp4
   quantization: "NVFP4 QAD (mixed precision: NVFP4 MLP + 38 GDN layers, FP8 attention + 10 GDN layers, all served as stored)"
   kv_dtype: bf16
-  updated: "2026-11-21"
+  updated: "2026-12-06"
 
 env:
   ATLAS_EXACT_VERIFY: "1"
   ATLAS_SKINNY_MMA: "1"
   ATLAS_QWEN38_PDL: "1"
+  ATLAS_QWEN38_PDL_DECODE: "1"
   ATLAS_QWEN38_DECODE_FUSE: "1"
   ATLAS_QWEN38_VERIFY_FUSE: "1"
   ATLAS_QWEN38_VERIFY_DEFER: "1"
@@ -87,6 +94,21 @@ env:
   ATLAS_MTP_GATE_FORCE: "1"
   ATLAS_ATTN_SHARED_SCAN: "1"
   ATLAS_DENSE_NATIVE_FP8_ATTN: "1"
+  ATLAS_DFLASH_WARM_CTX: "restore"
+  ATLAS_DFLASH_NVFP4_TC: "1"
+  ATLAS_DFLASH_CTX_NVFP4: "1"
+  ATLAS_DFLASH_CONV_TWIN: "nvfp4"
+  ATLAS_DFLASH_ASYNC_UPLOADS: "1"
+  ATLAS_DFLASH_CTX_ASYNC_POS: "1"
+  ATLAS_DFLASH_SPEC_THINK: "1"
+  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_VERIFY_PICK_PAR: "1"
+  ATLAS_DFLASH_COPY_DRAFTS: "1"
+  ATLAS_DFLASH_COPY_SKIP_PROPOSE: "1"
+  ATLAS_DFLASH_COPY_MATCH: "8"
+  ATLAS_PREFILL_BURST: "1"
+  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
+  ATLAS_PREFILL_SRPT: "1"
 
 defaults:
   host: 0.0.0.0
@@ -99,4 +121,5 @@ defaults:
   dflash: true
   draft_model: incoai/Qwen3.8-27B-DFlash2
   dflash_gamma: 8
+  dflash_window_size: 4096
   request_timeout: 1800

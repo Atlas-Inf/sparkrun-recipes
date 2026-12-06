@@ -1,20 +1,24 @@
 recipe_version: "2"
 model: Sehyo/Qwen3.5-35B-A3B-NVFP4
 runtime: atlas
-container: azeezish/atlas-gb10:latest
+container: ghcr.io/atlas-inf/atlas-gb10:sha-85960b7
 max_nodes: 1
 
 metadata:
   description: |
-    Qwen3.5-35B (A3B MoE) NVFP4 + MTP — Atlas's fastest catalogued model
-    on a single GB10 (~133 tok/s decode at concurrency=1, ISL=128, OSL=128
-    per the azeezish/atlas-gb10:latest QUICKSTART).
+    Qwen3.5-35B (A3B MoE) NVFP4 + MTP on a single GB10.
+    2026-12-06 (fixes #38): repinned from the stale azeezish/atlas-gb10:latest
+    image (which hit 5 unresolved kernel lookups on qwen3.6-35b-a3b) to
+    ghcr.io/atlas-inf/atlas-gb10:sha-85960b7.
+    SPARKRUN VET (sparky GB10, 2026-12-06, sha-85960b7): clean boot, 0 unresolved
+    kernels, 0 ERROR/FATAL lines, first-delta SSE role verified, ~94 tok/s observed.
   maintainer: atlas-inf
   category: agent
   model_params: 35B
   model_dtype: nvfp4
   quantization: nvfp4
   kv_dtype: fp8
+  updated: "2026-12-06"
 
 defaults:
   port: 8888
