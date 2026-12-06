@@ -1,0 +1,68 @@
+recipe_version: "2"
+model: RadixArk/Qwen4-35B-A3B-NVFP4
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b
+max_nodes: 1
+
+metadata:
+  description: |
+    Qwen4 35B A3B NVFP4 — 35B/3B hybrid GDN + QSA sparse attention + 4-stream
+    mHC + 256-expert MoE + resident FP8 PLE n-gram table (1M native context,
+    vision) with native MTP K=3 speculative decoding (no external drafter
+    download required) on one NVIDIA GB10 (DGX Spark).
+
+    Runs BF16 KV with resident FP8 PLE n-gram table (ATLAS_PLE_RESIDENT=1),
+    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), tensor-core mHC collapse
+    (ATLAS_QWEN4EXP_HC_MMA=1), wide C=48 fused GDN/MoE paths
+    (ATLAS_QWEN4EXP_WIDE_FAST=1), chunked tensor-core GDN prefill
+    (ATLAS_GDN_CHUNK_TC=1), GPU candidate verification
+    (ATLAS_VERIFY_CANDIDATES=1), and decode-share prefill chunk capping
+    (atlas#471).
+
+    For maximum single-stream and batched speculative throughput with the
+    DFlash2 drafter, use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
+  maintainer: atlas-inf
+  category: agent
+  model_params: 35B
+  model_dtype: nvfp4
+  quantization: nvfp4
+  kv_dtype: bf16
+  updated: "2026-12-06"
+
+env:
+  ATLAS_MAX_BODY_BYTES: "268435456"
+  ATLAS_PLE_RESIDENT: "1"
+  ATLAS_QWEN4_35B_PDL: "1"
+  ATLAS_QWEN4EXP_HC_MMA: "1"
+  ATLAS_QWEN4EXP_WIDE_FAST: "1"
+  ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
+  ATLAS_DECODE_SHARE_MAX_CHUNK: "1024"
+
+distribution_config:
+  models:
+    entries:
+      - name: RadixArk/Qwen4-35B-A3B-NVFP4
+
+defaults:
+  port: 8888
+  host: 0.0.0.0
+  served_model_name: qwen4-35b-a3b
+  max_model_len: 131072
+  max_num_seqs: 48
+  gpu_memory_utilization: 0.85
+
+command: |
+  spark serve RadixArk/Qwen4-35B-A3B-NVFP4 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target qwen4-35b-a3b \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-seq-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --enable-prefix-caching=true \
+    --speculative --num-drafts 3 \
+    --request-timeout 3600 \
+    --no-tui
