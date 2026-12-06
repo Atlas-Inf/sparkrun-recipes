@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: nvidia/Qwen3.6-35B-A3B-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-851d752
+container: ghcr.io/atlas-inf/atlas-gb10:sha-85960b7
 max_nodes: 1
 
 metadata:
@@ -24,17 +24,19 @@ metadata:
         max |Δlp| = 0.000.
 
     Replaces the stale azeezish/atlas-gb10:latest pin and old K=1 FP8-KV profile
-    (which predated atlas#474-#482). Container image ghcr.io/atlas-inf/atlas-gb10:sha-851d752
-    corresponds to Atlas main 851d752c3 (image build triggered on merge; sparkrun
-    container boot not yet re-run post-merge — native binary from the identical
-    git tree qualified above).
+    (which predated atlas#474-#487).
+    SPARKRUN VET (sparky GB10, 2026-12-06, ghcr.io/atlas-inf/atlas-gb10:sha-85960b7):
+      - Clean boot (~90 s), 0 unresolved kernels, 0 ERROR/FATAL lines.
+      - VERIFY_DEFER armed (`qwen35_gdn_verify_tree_defer` + `commit_rows`).
+      - First-delta SSE role (#474) verified; zero-param Qwen3-Coder tool call (#472)
+        returned valid `tool_calls` with `arguments:"{}"`; 130-150 tok/s observed.
   maintainer: atlas-inf
   category: agent
   model_params: 35B
   model_dtype: nvfp4
   quantization: nvfp4
   kv_dtype: bf16
-  updated: "2026-12-05"
+  updated: "2026-12-06"
 
 env:
   ATLAS_MAX_BODY_BYTES: "268435456"

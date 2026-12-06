@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: nvidia/Qwen3.8-27B-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-851d752
+container: ghcr.io/atlas-inf/atlas-gb10:sha-85960b7
 max_nodes: 1
 metadata:
   description: |
@@ -51,18 +51,18 @@ metadata:
       switch-off build at near-ties (sums reordered); each build is exact against its own serial.
       Tree verify (ATLAS_DFLASH_TREE) stays OFF: it 500s on main (fixed in atlas#368) and, fixed,
       accepts no drafts here yet; at 64 seqs it does not fit.
-    2026-12-05, sha-851d752 (atlas#474-#482): adds GPU candidate verification
+    2026-12-06, sha-85960b7 (atlas#474-#487): adds GPU candidate verification
       (ATLAS_VERIFY_CANDIDATES=1, atlas#478), drafter-skipping prompt-lookup copies
       (ATLAS_DFLASH_COPY_DRAFTS=1 + ATLAS_DFLASH_COPY_SKIP_PROPOSE=1, MATCH=8,
-      atlas#479), warm drafter context restore (window 4096), and SSE role-with-delta
-      / ignore_eos fixes (atlas#474-#476). AA-AgentPerf-Local C=1 (168/168 valid,
-      unmodified stock nvidia/Qwen3.8-27B-NVFP4 @ 482ca0f3): n=3 mean 38.79 tok/s
-      (38.29 / 39.91 / 38.17; clean main-tree qual binary single-shot 37.00), +56%
-      vs vLLM 24.9 and +12% vs HyperFlare 34.7. Fidelity: 5/5 T=0 greedy bit-exact
-      (3,145 tokens), 23-prompt apples-to-apples KL = 0.000000 (top-1 23/23, max
-      |Δlp| = 0.000). Container image sha-851d752 triggered on merge; sparkrun
-      container boot not yet re-run post-merge (native binary from the identical
-      git tree qualified above).
+      atlas#479), warm drafter context restore (window 4096), shared QKV lowp quant
+      reuse (-13-14% cold 27B prefill TTFT, atlas#485), and SSE role-with-delta /
+      ignore_eos / zero-param grammar fixes (atlas#472, #474-#476). AA-AgentPerf-Local
+      C=1 (168/168 valid, unmodified stock nvidia/Qwen3.8-27B-NVFP4 @ 482ca0f3):
+      n=3 mean 38.79 tok/s (38.29 / 39.91 / 38.17), +56% vs vLLM 24.9 and +12% vs
+      HyperFlare 34.7; 5/5 greedy bit-exact (3,145 tok), 23-prompt KL = 0.000000.
+      SPARKRUN VET (sparky GB10, 2026-12-06, sha-85960b7): boots cleanly at
+      max_num_seqs=64 + window=4096 (22 GB free, no OOM), 0 unresolved kernels,
+      0 errors, copy-skip engaged, first-delta SSE role verified, 47-57 tok/s observed.
     request_timeout 1800: a cold 187K prompt prefills in ~345 s and a 260K one in ~617 s, past the
       server's 300 s default deadline (which cut such requests with finish_reason "timeout").
     KV at 262K x 64 is overcommitted by design (paged KV allocates on demand; one
