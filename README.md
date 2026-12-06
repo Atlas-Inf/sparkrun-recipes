@@ -7,20 +7,23 @@ Official sparkrun recipes for [Atlas](https://github.com/Atlas-Inf/atlas) — th
 The `@atlas` namespace is reserved in sparkrun and pre-registered in standard installs:
 
 ```bash
-# Flagship: Qwen 3.8 Flash-Next (~180B hybrid MoE in ~90 GB resident VRAM)
+# Flagship: Qwen4-35B-A3B NVFP4 + DFlash2 (112-133 tok/s C=1, C=1..48 concurrency, 3.7K 8K prefill)
+sparkrun run @atlas/qwen4-35b-a3b-nvfp4-dflash2 --hosts localhost
+
+# Qwen4-35B-A3B Official FP8 (native FP8 MoE + SM120 W8A8 prefill, 1M native ctx)
+sparkrun run @atlas/qwen4-35b-a3b-fp8 --hosts localhost
+
+# Qwen3.6-35B-A3B (#1 AA-AgentPerf: 138.8 tok/s MTP / 121.8 tok/s DFlash2, KL=0.000000)
+sparkrun run @atlas/qwen3.6-35b-a3b-nvfp4 --hosts localhost
+
+# Qwen 3.8 Flash-Next (~180B hybrid MoE in ~90 GB resident VRAM)
 sparkrun run @atlas/qwen3.8-flash-next-nvfp4 --hosts localhost
 
-# Nemotron 3.5 Lightning 30B with DSpark speculative drafter (sub-10ms decode)
-sparkrun run @atlas/nemotron-3.5-lightning-30b-a3b-nvfp4-dspark --hosts localhost
-
-# Qwen 3.8 27B low-latency dense hybrid
-sparkrun run @atlas/qwen3.8-27b-nvfp4 --hosts localhost
+# Qwen 3.8 27B exact DFlash2 (38.8 tok/s stock NVFP4, BF16 KV, KL=0.000000)
+sparkrun run @atlas/qwen3.8-27b-nvfp4-dflash2-exact --hosts localhost
 
 # Inkling 2 Mini (Thinking Machines, 26B / 3.4B-active looped MoE)
 sparkrun run @atlas/inkling-2-mini-spark --hosts localhost
-
-# Ling-3.2-air (inclusionAI, 512-expert KDA + MLA MoE, 256K context)
-sparkrun run @atlas/ling-3.2-air-spark --hosts localhost
 
 # Multi-node Expert Parallelism across 2 Sparks (EP=2)
 sparkrun run @atlas/deepseek-v4-flash-nvfp4-ep2 --hosts <spark-1>,<spark-2>
@@ -50,7 +53,14 @@ The recipe catalogue mirrors the structure and prioritization on [atlasinference
 
 ### 1. Qwen
 
-#### Qwen3.8 (Flagship)
+#### Qwen4 (Flagship)
+| Recipe | Model Checkpoint | Topology | Description |
+|---|---|:---:|---|
+| `qwen4-35b-a3b-nvfp4-dflash2` | `RadixArk/Qwen4-35B-A3B-NVFP4` + `RadixArk/Qwen4-35B-A3B-Dflash2` | Single GB10 | **DEFAULT QWEN4 FLAGSHIP**. 35B/3B hybrid GDN + QSA + mHC + 256-expert MoE + resident FP8 PLE, DFlash2 γ=8 (window 2048), PDL, wide C=48 roofline kernels, BF16 KV (`sha-e735f1b`); **112-133 tok/s** C=1, **175 tok/s** C=4, **3.7K tok/s** 8K prefill |
+| `qwen4-35b-a3b-nvfp4` | `RadixArk/Qwen4-35B-A3B-NVFP4` | Single GB10 | Qwen4-35B-A3B NVFP4 with native MTP K=3 speculative decoding (no external drafter download), resident FP8 PLE, PDL, wide C=48 kernels (`sha-e735f1b`) |
+| `qwen4-35b-a3b-fp8` | `Qwen/Qwen4-35B-A3B-FP8` | Single GB10 | Official Alibaba FP8 checkpoint served natively via FP8 TC3 MoE + SM120 W8A8 prefill, BF16 KV, 64K default ctx (`sha-e735f1b`) |
+
+#### Qwen3.8
 | Recipe | Model Checkpoint | Topology | Description |
 |---|---|:---:|---|
 | `qwen3.8-27b-nvfp4` | `nvidia/Qwen3.8-27B-NVFP4` | Single GB10 | **DEFAULT FLAGSHIP**. 27B dense hybrid GDN + attention, NVFP4, MTP speculative decoding, FP8 KV cache, 23.59 tok/s single-stream |

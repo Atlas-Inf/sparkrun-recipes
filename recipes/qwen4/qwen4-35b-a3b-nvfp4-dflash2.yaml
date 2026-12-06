@@ -1,0 +1,94 @@
+recipe_version: "2"
+model: RadixArk/Qwen4-35B-A3B-NVFP4
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b
+max_nodes: 1
+
+metadata:
+  description: |
+    Qwen4 35B A3B NVFP4 DFlash2 — 35B/3B hybrid GDN + QSA sparse attention +
+    4-stream mHC + 256-expert MoE + resident FP8 PLE n-gram table (1M native
+    context, vision), paired with RadixArk/Qwen4-35B-A3B-Dflash2 (gamma=8,
+    window=2048) on one NVIDIA GB10 (DGX Spark).
+
+    Carries the full verified GB10 roofline and C=1..48 concurrency stack
+    (atlas#462-#473, #483): resident FP8 PLE n-gram table (ATLAS_PLE_RESIDENT=1),
+    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), adaptive confidence draft width
+    (ATLAS_DFLASH_CONF_WIDTH=1), tensor-core mHC collapse (ATLAS_QWEN4EXP_HC_MMA=1),
+    wide C=48 fused GDN/MoE/FP8-GEMV decode paths (ATLAS_QWEN4EXP_WIDE_FAST=1),
+    chunked tensor-core GDN prefill (ATLAS_GDN_CHUNK_TC=1), GPU candidate
+    verification (ATLAS_VERIFY_CANDIDATES=1), NVFP4 drafter twins with async
+    uploads, shared transposed NVFP4 lm_head hook (ATLAS_DFLASH_HEAD_TGEMM=1),
+    and decode-share prefill chunk capping for concurrent SLA (atlas#471).
+
+    MEASURED (GB10 spark-f341, atlas#468/#469/#470/#473, NVFP4 + DFlash2,
+    512 tok, temp=0, reasoning_effort=none):
+      - Single-stream decode: 112.5-133.6 tok/s (minheap 132.0-133.6,
+        lru 112.5-115.5, klists 124.0-132.3).
+      - C=4 aggregate (256 tok): 173.5-176.1 tok/s.
+      - Cold prefill (cached_tokens=0): 4K 4,129-4,172 tok/s, 8K 3,691-3,700
+        tok/s (+14%), 16K 3,497-3,505 tok/s (+12%).
+      - Batched DFlash2 C=1..48 verified with retained async uploads and
+        compacted-tail selector stride fix (atlas#473).
+
+    Notes:
+      - Also compatible with Enntity/Qwen4-35B-A3B-NVFP4 (native calibrated
+        MXFP8/NVFP4 pack) by overriding the model ID.
+      - For higher concurrency ceilings (>32 streams at long context), reduce
+        --max-seq-len or pass --kv-cache-dtype fp8.
+  maintainer: atlas-inf
+  category: agent
+  model_params: 35B
+  model_dtype: nvfp4
+  quantization: nvfp4
+  kv_dtype: bf16
+  updated: "2026-12-06"
+
+env:
+  ATLAS_MAX_BODY_BYTES: "268435456"
+  ATLAS_PLE_RESIDENT: "1"
+  ATLAS_QWEN4_35B_PDL: "1"
+  ATLAS_DFLASH_CONF_WIDTH: "1"
+  ATLAS_QWEN4EXP_HC_MMA: "1"
+  ATLAS_QWEN4EXP_WIDE_FAST: "1"
+  ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_DFLASH_WARM_CTX: "restore"
+  ATLAS_DFLASH_NVFP4_TC: "1"
+  ATLAS_DFLASH_CTX_NVFP4: "1"
+  ATLAS_DFLASH_CONV_TWIN: "nvfp4"
+  ATLAS_DFLASH_HEAD_TGEMM: "1"
+  ATLAS_DFLASH_ASYNC_UPLOADS: "1"
+  ATLAS_DFLASH_CTX_ASYNC_POS: "1"
+  ATLAS_DFLASH_SPEC_THINK: "1"
+  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
+  ATLAS_DECODE_SHARE_MAX_CHUNK: "1024"
+
+distribution_config:
+  models:
+    entries:
+      - name: RadixArk/Qwen4-35B-A3B-NVFP4
+      - name: RadixArk/Qwen4-35B-A3B-Dflash2
+
+defaults:
+  port: 8888
+  host: 0.0.0.0
+  served_model_name: qwen4-35b-a3b-dflash2
+  max_model_len: 131072
+  max_num_seqs: 48
+  gpu_memory_utilization: 0.85
+
+command: |
+  spark serve RadixArk/Qwen4-35B-A3B-NVFP4 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target qwen4-35b-a3b \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-seq-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --enable-prefix-caching=true \
+    --dflash --draft-model RadixArk/Qwen4-35B-A3B-Dflash2 \
+    --dflash-gamma 8 --dflash-window-size 2048 \
+    --request-timeout 3600 \
+    --no-tui

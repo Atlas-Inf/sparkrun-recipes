@@ -1,0 +1,72 @@
+recipe_version: "2"
+model: Qwen/Qwen4-35B-A3B-FP8
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b
+max_nodes: 1
+
+metadata:
+  description: |
+    Qwen4 35B A3B FP8 — official Qwen/Qwen4-35B-A3B-FP8 (35B/3B hybrid GDN +
+    QSA sparse attention + 4-stream mHC + 256-expert MoE + resident FP8 PLE,
+    1M native context, vision) served natively on one NVIDIA GB10 (DGX Spark)
+    via the official FP8 MoE loader, persistent FP8 TC3 decode/verify, and
+    SM120 W8A8 MoE prefill (atlas#470/#483).
+
+    Runs BF16 KV with resident FP8 PLE n-gram table (ATLAS_PLE_RESIDENT=1),
+    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), tensor-core mHC collapse
+    (ATLAS_QWEN4EXP_HC_MMA=1), wide fused GDN/MoE paths
+    (ATLAS_QWEN4EXP_WIDE_FAST=1), chunked tensor-core GDN prefill
+    (ATLAS_GDN_CHUNK_TC=1), and decode-share prefill chunk capping (atlas#471).
+
+    SPARKRUN VET (sparky GB10, 2026-12-06, ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b):
+      - Clean boot via `sparkrun` in 28.5 s (max_model_len=65536, 42.7 GB free
+        after weights + 20.48 GB resident FP8 PLE self-check PASS).
+      - 0 unresolved kernel lookups, 0 ERROR/FATAL lines.
+      - Live concurrency smoke (ISL=128 / OSL=128, code, T=0): C=1 27.8 tok/s
+        (TTFT 483 ms), C=4 51.7 tok/s agg (5/5 OK, 0 errors).
+
+    For NVFP4 + DFlash2 speculative throughput (112-133 tok/s C=1, C=1..48),
+    use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
+  maintainer: atlas-inf
+  category: agent
+  model_params: 35B
+  model_dtype: fp8
+  quantization: fp8
+  kv_dtype: bf16
+  updated: "2026-12-06"
+
+env:
+  ATLAS_MAX_BODY_BYTES: "268435456"
+  ATLAS_PLE_RESIDENT: "1"
+  ATLAS_QWEN4_35B_PDL: "1"
+  ATLAS_QWEN4EXP_HC_MMA: "1"
+  ATLAS_QWEN4EXP_WIDE_FAST: "1"
+  ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
+  ATLAS_DECODE_SHARE_MAX_CHUNK: "1024"
+
+distribution_config:
+  models:
+    entries:
+      - name: Qwen/Qwen4-35B-A3B-FP8
+
+defaults:
+  port: 8888
+  host: 0.0.0.0
+  served_model_name: qwen4-35b-a3b-fp8
+  max_model_len: 65536
+  max_num_seqs: 32
+  gpu_memory_utilization: 0.85
+
+command: |
+  spark serve Qwen/Qwen4-35B-A3B-FP8 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target qwen4-35b-a3b \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-seq-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --enable-prefix-caching=true \
+    --request-timeout 3600 \
+    --no-tui
