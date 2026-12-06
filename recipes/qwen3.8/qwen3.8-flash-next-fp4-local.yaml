@@ -6,7 +6,7 @@ runtime: atlas
 # The measurements below are bare-metal on sparky (GB10) from #195's branch; the same file was
 # also served through sparkrun on a local validation image of a78d2fb (answers coherent, needle
 # found; not published).
-container: ghcr.io/atlas-inf/atlas-gb10:sha-457df04
+container: ghcr.io/atlas-inf/atlas-gb10:sha-85960b7
 max_nodes: 1
 
 metadata:
@@ -81,6 +81,22 @@ env:
   ATLAS_QWEN4EXP_PREFILL_W8A8: "1"
   ATLAS_QWEN4EXP_MXFP8_SHARED: "1"
   ATLAS_QWEN4EXP_PREFILL_W4A4: "1"
+  # GB10 A/B verified on sparky (Atlas main 1f76353a4 incl. atlas#453, 2026-12-05,
+  # nvidia/Qwen3.8-Flash-Next-FP4-Local, cold 1.7K/6.7K prompts, T=0):
+  #   control: 1145 / 4128 ms (~1490 / 1627 tok/s)
+  #   stack:    791 / 2577 ms (-31% / -38%, ~2156 / 2608 tok/s, +44-61%; 0 errors)
+  # W4A4 is inert without PREFILL_MOE; ATLAS_QWEN4EXP_PREFILL_ROWINV stays unset.
+  ATLAS_QWEN4EXP_PREFILL_MOE: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_NODUP: "1"
+  ATLAS_QWEN4EXP_PREFILL_HC: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
+  ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
+  ATLAS_QWEN4EXP_PREFILL_GDN: "1"
+  ATLAS_QWEN4EXP_PREFILL_FP8_W2: "1"
+  ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_PLE_WARM_BG: "1"
   ATLAS_PLE_CACHE_GB: "2"
   ATLAS_QWEN4EXP_BATCH_FAST: "1"
   ATLAS_QWEN4EXP_BATCH_SMALL: "1"

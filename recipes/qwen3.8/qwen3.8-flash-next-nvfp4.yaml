@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: nvidia/Qwen3.8-Flash-Next-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:latest
+container: ghcr.io/atlas-inf/atlas-gb10:sha-85960b7
 max_nodes: 1
 
 metadata:
@@ -292,6 +292,25 @@ metadata:
   model_dtype: nvfp4
   quantization: nvfp4
   kv_dtype: bf16
+  updated: "2026-12-06"
+
+env:
+  # GB10 A/B verified on sparky (Atlas main 1f76353a4 incl. atlas#453, 2026-12-05,
+  # nvidia/Qwen3.8-Flash-Next-NVFP4, cold unique prompts 1.8K/7.0K/13.9K x3, T=0):
+  #   control:          1164 / 4490 / 9326 ms (~1515 / 1551 / 1493 tok/s)
+  #   prefill stack:     931 / 3236 / 6703 ms (-20% / -28% / -28%, +25-39%; MOE_NODUP saves 63.3 GiB)
+  #   stack + CHUNK_TC:  859 / 2986 / 6120 ms (-26% / -33% / -34%, +39-52%; 0 errors, coherent)
+  ATLAS_QWEN4EXP_PREFILL_MOE: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_NODUP: "1"
+  ATLAS_QWEN4EXP_PREFILL_HC: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
+  ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
+  ATLAS_QWEN4EXP_PREFILL_GDN: "1"
+  ATLAS_QWEN4EXP_PREFILL_FP8_W2: "1"
+  ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_PLE_WARM_BG: "1"
 
 defaults:
   port: 8889
