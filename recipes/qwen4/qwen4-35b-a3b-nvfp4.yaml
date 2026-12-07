@@ -8,37 +8,107 @@ metadata:
   description: |
     Qwen4 35B A3B NVFP4 — 35B/3B hybrid GDN + QSA sparse attention + 4-stream
     mHC + 256-expert MoE + resident FP8 PLE n-gram table (1M native context,
-    vision) with native MTP K=3 speculative decoding (no external drafter
+    vision) with native MTP K=2 speculative decoding (no external drafter
     download required) on one NVIDIA GB10 (DGX Spark).
 
-    Runs BF16 KV with resident FP8 PLE n-gram table (ATLAS_PLE_RESIDENT=1),
-    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), tensor-core mHC collapse
-    (ATLAS_QWEN4EXP_HC_MMA=1), wide C=48 fused GDN/MoE paths
-    (ATLAS_QWEN4EXP_WIDE_FAST=1), chunked tensor-core GDN prefill
-    (ATLAS_GDN_CHUNK_TC=1), GPU candidate verification
-    (ATLAS_VERIFY_CANDIDATES=1), and decode-share prefill chunk capping
-    (atlas#471).
+    Carries the full live-verified GB10 roofline and high-concurrency stack
+    (BF16->MXFP8 GDN/QSA/shared, resident FP8 PLE, decode/verify CUDA graphs,
+    fused GDN/mHC, BATCH_FAST/WIDE_FAST, PDL, FP8 lm_head, pure BF16 KV).
+    Outperforms DFlash2 at high concurrency (C=16..32) with zero drafter
+    overhead.
 
-    For maximum single-stream and batched speculative throughput with the
-    DFlash2 drafter, use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
+    LIVE-VETTED (sparky GB10, 2026-12-07, ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b,
+    RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0, pure BF16 KV, 0 unresolved
+    kernels, 0 errors):
+      - AA-AgentPerf-Local (C=1, 168/168 valid turns each, 0 failed):
+        n=2: 61.29 / 60.75 -> mean 61.02 tok/s (49.0 tok/s E2E).
+      - Concurrency ladder (ISL~140 / OSL=512, code, reasoning=none, n=2, 190/190 valid):
+        C1 77.1 | C2 121.0 | C4 185.1 | C8 260.2 | C16 378.5 | C32 478.1 agg tok/s.
+
+    For maximum single-stream and C=1..8 latency with the DFlash2 drafter,
+    use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
   maintainer: atlas-inf
   category: agent
   model_params: 35B
   model_dtype: nvfp4
   quantization: nvfp4
   kv_dtype: bf16
-  updated: "2026-12-06"
+  updated: "2026-12-07"
 
 env:
   ATLAS_MAX_BODY_BYTES: "268435456"
   ATLAS_PLE_RESIDENT: "1"
   ATLAS_QWEN4_35B_PDL: "1"
-  ATLAS_QWEN4EXP_HC_MMA: "1"
-  ATLAS_QWEN4EXP_WIDE_FAST: "1"
+  ATLAS_SKINNY_MMA: "1"
+  ATLAS_VERIFY_PICK_PAR: "1"
+  ATLAS_STRICT_SPEC: "1"
   ATLAS_GDN_CHUNK_TC: "1"
-  ATLAS_VERIFY_CANDIDATES: "1"
+  ATLAS_QSA_SCORE_TC: "1"
+  ATLAS_QWEN4EXP_BF16_TO_MXFP8: "1"
+  ATLAS_QWEN4EXP_MXFP8_DECODE: "1"
+  ATLAS_QWEN4EXP_MXFP8_SHARED: "1"
+  ATLAS_QWEN4EXP_PREFILL_W8A8: "1"
+  ATLAS_QWEN4EXP_PREFILL_W4A4: "1"
+  ATLAS_QWEN4EXP_DECODE_GRAPH: "1"
+  ATLAS_QWEN4EXP_DECODE_GRAPH_WIDE: "1"
+  ATLAS_QWEN4EXP_DECODE_FUSE: "1"
+  ATLAS_QWEN4EXP_EXACT_VERIFY: "1"
+  ATLAS_QWEN4EXP_EXACT_DEFER: "1"
+  ATLAS_QWEN4EXP_GDN_COMMIT_FUSE: "1"
+  ATLAS_QWEN4EXP_HC_FAST: "1"
+  ATLAS_QWEN4EXP_HC_MMA: "1"
+  ATLAS_QWEN4EXP_HC_STAGE_FIT: "1"
+  ATLAS_QWEN4EXP_HC_WIDE: "1"
+  ATLAS_QWEN4EXP_BATCH_FAST: "1"
+  ATLAS_QWEN4EXP_BATCH_SMALL: "1"
+  ATLAS_QWEN4EXP_MOE_TC: "1"
+  ATLAS_QWEN4EXP_MOE_NO_CLAMP: "1"
+  ATLAS_QWEN4EXP_W4_ROWS: "1"
+  ATLAS_QWEN4EXP_W4_ROWS_WIDE: "1"
+  ATLAS_QWEN4EXP_ROWS32_TILE: "1"
+  ATLAS_QWEN4EXP_WIDE_FAST: "1"
+  ATLAS_QWEN4EXP_BF16_M32: "1"
+  ATLAS_QWEN4EXP_LMHEAD_BATCHM: "1"
+  ATLAS_QWEN4EXP_QKV_ROWS_2D: "1"
+  ATLAS_QWEN4EXP_QSA_COMMIT_ROWS: "1"
+  ATLAS_QWEN4EXP_QSA_COMMIT_TABLE: "1"
+  ATLAS_QWEN4EXP_QSA_DECODE_ROWS: "1"
+  ATLAS_QWEN4EXP_QSA_KEY_ONLY: "1"
+  ATLAS_QWEN4EXP_QSA_REUSE: "1"
+  ATLAS_QWEN4EXP_QSA_TOPK_WIDE: "1"
+  ATLAS_QWEN4EXP_AUX_PINNED: "1"
+  ATLAS_QWEN4EXP_CKPT_AUX_SHARE: "1"
+  ATLAS_QWEN4EXP_FINISH_LEAF: "1"
+  ATLAS_QWEN4EXP_VERIFY_BT_PINNED: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE: "1"
+  ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
+  ATLAS_QWEN4EXP_PREFILL_HC: "1"
+  ATLAS_QWEN4EXP_PREFILL_HC_SLAB: "512"
+  ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
+  ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
+  ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
+  ATLAS_QWEN4EXP_PREFILL_GDN: "1"
+  ATLAS_QWEN4EXP_PREFILL_MULTI: "1"
+  ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED: "1"
+  ATLAS_QWEN4EXP_PREFILL_MIDCHUNK_CKPT: "1"
+  ATLAS_QWEN4EXP_PREFILL_ROWINV: "1"
+  ATLAS_QWEN4EXP_PREFILL_GEMM_RASTER: "1"
+  ATLAS_PREFILL_BURST: "1"
+  ATLAS_PREFILL_CODISPATCH: "1"
+  ATLAS_PREFILL_CODISPATCH_SETTLE_MS: "3"
+  ATLAS_PREFILL_CODISPATCH_WINDOW_MS: "20"
   ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
-  ATLAS_DECODE_SHARE_MAX_CHUNK: "1024"
+  ATLAS_PREFILL_SRPT: "0"
+  ATLAS_DECODE_TIME_SHARE: "0.05"
+  ATLAS_DECODE_SHARE_MAX_CHUNK: "10240"
+  ATLAS_MARCONI_PREFILL_ONLY: "1"
+  ATLAS_GLM_PC_BRANCH: "1"
+  ATLAS_GLM_PC_BRANCH_MIN: "512"
+  ATLAS_GLM_PC_EVICT: "1"
+  ATLAS_PREFIX_SUBBLOCK: "0"
+  ATLAS_MTP_GATE_FORCE: "1"
+  ATLAS_MTP_SPEC_THINK: "1"
+  ATLAS_MTP_MAX_SEQS: "32"
 
 distribution_config:
   models:
@@ -50,7 +120,7 @@ defaults:
   host: 0.0.0.0
   served_model_name: qwen4-35b-a3b
   max_model_len: 131072
-  max_num_seqs: 48
+  max_num_seqs: 32
   gpu_memory_utilization: 0.85
 
 command: |
@@ -58,11 +128,16 @@ command: |
     --host {host} --port {port} --model-name {served_model_name} \
     --kernel-target qwen4-35b-a3b \
     --gpu-memory-utilization {gpu_memory_utilization} \
+    --oom-guard-mb 4096 \
     --kv-cache-dtype bf16 \
+    --lm-head-dtype fp8 \
     --max-seq-len {max_model_len} \
+    --max-prefill-tokens 16384 \
     --max-num-seqs {max_num_seqs} \
-    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --max-batch-size {max_num_seqs} \
+    --ssm-cache-slots 32 \
     --enable-prefix-caching=true \
-    --speculative --num-drafts 3 \
+    --fast-load-prefetch-shards \
+    --speculative --num-drafts 2 \
     --request-timeout 3600 \
     --no-tui
