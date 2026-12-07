@@ -56,9 +56,9 @@ The recipe catalogue mirrors the structure and prioritization on [atlasinference
 #### Qwen4 (Flagship)
 | Recipe | Model Checkpoint | Topology | Description |
 |---|---|:---:|---|
-| `qwen4-35b-a3b-nvfp4-dflash2` | `RadixArk/Qwen4-35B-A3B-NVFP4` + `RadixArk/Qwen4-35B-A3B-Dflash2` | Single GB10 | **DEFAULT QWEN4 FLAGSHIP**. 35B/3B hybrid GDN + QSA + mHC + 256-expert MoE + resident FP8 PLE, DFlash2 γ=8 (window 2048), PDL, wide C=48 roofline kernels, BF16 KV (`sha-e735f1b`); **112-133 tok/s** C=1, **175 tok/s** C=4, **3.7K tok/s** 8K prefill |
-| `qwen4-35b-a3b-nvfp4` | `RadixArk/Qwen4-35B-A3B-NVFP4` | Single GB10 | Qwen4-35B-A3B NVFP4 with native MTP K=3 speculative decoding (no external drafter download), resident FP8 PLE, PDL, wide C=48 kernels (`sha-e735f1b`) |
-| `qwen4-35b-a3b-fp8` | `Qwen/Qwen4-35B-A3B-FP8` | Single GB10 | Official Alibaba FP8 checkpoint served natively via FP8 TC3 MoE + SM120 W8A8 prefill, BF16 KV, 64K default ctx (`sha-e735f1b`) |
+| `qwen4-35b-a3b-nvfp4-dflash2` | `RadixArk/Qwen4-35B-A3B-NVFP4` + `RadixArk/Qwen4-35B-A3B-Dflash2` | Single GB10 | **DEFAULT QWEN4 FLAGSHIP**. 35B/3B hybrid GDN + QSA + mHC + 256-expert MoE + resident FP8 PLE, DFlash2 γ=8 (window 2048), full CUDA-graph/MXFP8/PDL stack, pure BF16 KV (`sha-e735f1b`); **83.7 tok/s** AA-AgentPerf (168/168), **109→421 tok/s** C=1..32, **5.2–5.7K** prefill |
+| `qwen4-35b-a3b-nvfp4` | `RadixArk/Qwen4-35B-A3B-NVFP4` | Single GB10 | Qwen4-35B-A3B NVFP4 with native MTP K=2 (no drafter download), full CUDA-graph/MXFP8/PDL stack, pure BF16 KV (`sha-e735f1b`); **61.0 tok/s** AA-AgentPerf (168/168), **77→478 tok/s** C=1..32 (leads at C=16..32) |
+| `qwen4-35b-a3b-fp8` | `Qwen/Qwen4-35B-A3B-FP8` | Single GB10 | Official Alibaba FP8 checkpoint served natively via FP8 TC3 MoE + SM120 W8A8 prefill, resident FP8 PLE, BF16 KV, 64K default ctx (`sha-e735f1b`) |
 
 #### Qwen3.8
 | Recipe | Model Checkpoint | Topology | Description |
