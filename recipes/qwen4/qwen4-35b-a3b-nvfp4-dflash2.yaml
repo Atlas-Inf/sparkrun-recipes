@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: RadixArk/Qwen4-35B-A3B-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b
+container: ghcr.io/atlas-inf/atlas-gb10:sha-88f4b2b
 max_nodes: 1
 
 metadata:
@@ -11,28 +11,27 @@ metadata:
     context, vision), paired with RadixArk/Qwen4-35B-A3B-Dflash2 (gamma=8,
     window=2048) on one NVIDIA GB10 (DGX Spark).
 
-    Carries the full live-verified GB10 roofline and C=1..32/48 concurrency
-    stack (atlas#462-#473, #483): load-time BF16->MXFP8 GDN/QSA/shared
-    conversion (ATLAS_QWEN4EXP_BF16_TO_MXFP8=1), resident FP8 PLE
-    (ATLAS_PLE_RESIDENT=1), piecewise decode/verify CUDA graphs
-    (ATLAS_QWEN4EXP_DECODE_GRAPH=1 / _WIDE=1), fused GDN decode/verify/defer,
-    tensor-core mHC collapse, batched highway decode (BATCH_FAST/WIDE_FAST),
-    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), adaptive confidence draft
-    width (ATLAS_DFLASH_CONF_WIDTH=1), batch depth ladder
-    (2:5,4:3,8:3,16:2,32:2,48:1), NVFP4 drafter twins + NVFP4 drafter LM head,
-    FP8 target lm_head, pure BF16 KV, and full QSA/GDN/MoE prefill fast paths.
+    Carries the full live-verified GB10 Wave 1 + Wave 2 stack (atlas#462-#473,
+    #483, #507, #510): fast exact FP32 QSA prefill + radix top-k
+    (ATLAS_QSA_PREFILL_FAST=1), host-tracked RoPE
+    (ATLAS_QWEN4EXP_PREFILL_HOST_IDS=1), single-GPU layer-sliced prefill yield
+    (ATLAS_GLM_PREFILL_YIELD_MS=200), block-32/128 FP8 mHC decode/verify
+    (ATLAS_QWEN4EXP_HC_FP8=1), fused QKV/QSA verify, batch-gated hot-vocab
+    DFlash2 (full 248K NVFP4 head at C=1..3, 65,536-row hot head at C>=4),
+    wide skinny-MMA batched propose (SKINNY_MAX_M=64), K2 penalty opt-out,
+    load-time BF16->MXFP8 GDN/QSA/shared, resident FP8 PLE, decode/verify
+    CUDA graphs, PDL, FP8 target lm_head, and pure BF16 KV.
 
-    LIVE-VETTED (sparky GB10, 2026-12-06/07, ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b,
+    LIVE-VETTED (sparky GB10, 2026-12-07, atlas#507 + #510 -> sha-88f4b2b,
     RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0 + RadixArk/Qwen4-35B-A3B-Dflash2
     @ cb9d9b218715, pure BF16 KV, 0 unresolved kernels, 0 errors):
-      - PLE resident FP8: 20.48 GB on device, self-check PASS.
-      - AA-AgentPerf-Local (C=1, 168/168 valid turns each, 0 failed):
-        n=2: 83.30 / 84.19 -> mean 83.75 tok/s (60.6 tok/s E2E, 93.2% Marconi cache hit).
+      - AA-AgentPerf-Local (C=1, 168/168 valid turns, 0 failed):
+        89.09 tok/s decode / 64.35 tok/s E2E / 8.00 min wall (+39.8% vs official SGLang 63.7).
       - Concurrency ladder (ISL~140 / OSL=512, code, reasoning=none, n=2, 190/190 valid):
-        C1 109.0 | C2 145.7 | C4 201.9 | C8 286.4 | C16 341.9 | C32 421.1 agg tok/s.
-      - SparkModelBench (Enntity/Qwen4-35B-A3B-NVFP4 on Atlas PR #483 / SparkQwen 0.9.1):
-        135-137 code / 79-84 prose / 227-241 structured tok/s, 5.2K-5.7K tok/s cold
-        prefill (8K-128K), 0.08-0.10 s 128K replay TTFT, 24/24 2-hop needles.
+        C1 117.0 (75.2 prose) | C8 311.4 | C32 475.1 agg tok/s.
+      - Staggered C4 mixed prefill+decode (3 decoders + cold 34K prompt):
+        0.264 s max visible decode gap (down from 1.78 s without yield, 6.7x lower).
+      - Cold prefill (cached_tokens=0): 4.6K @ 8K (+4.9%), 5.5K @ 16K, 5.7K @ 32K, 5.4K @ 64K.
   maintainer: atlas-inf
   category: agent
   model_params: 35B
@@ -50,6 +49,7 @@ env:
   ATLAS_STRICT_SPEC: "1"
   ATLAS_GDN_CHUNK_TC: "1"
   ATLAS_QSA_SCORE_TC: "1"
+  ATLAS_QSA_PREFILL_FAST: "1"
   ATLAS_QWEN4EXP_BF16_TO_MXFP8: "1"
   ATLAS_QWEN4EXP_MXFP8_DECODE: "1"
   ATLAS_QWEN4EXP_MXFP8_SHARED: "1"
@@ -62,6 +62,7 @@ env:
   ATLAS_QWEN4EXP_EXACT_DEFER: "1"
   ATLAS_QWEN4EXP_GDN_COMMIT_FUSE: "1"
   ATLAS_QWEN4EXP_HC_FAST: "1"
+  ATLAS_QWEN4EXP_HC_FP8: "1"
   ATLAS_QWEN4EXP_HC_MMA: "1"
   ATLAS_QWEN4EXP_HC_STAGE_FIT: "1"
   ATLAS_QWEN4EXP_HC_WIDE: "1"
@@ -90,6 +91,7 @@ env:
   ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
   ATLAS_QWEN4EXP_PREFILL_HC: "1"
   ATLAS_QWEN4EXP_PREFILL_HC_SLAB: "512"
+  ATLAS_QWEN4EXP_PREFILL_HOST_IDS: "1"
   ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
   ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
   ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
@@ -107,6 +109,7 @@ env:
   ATLAS_PREFILL_SRPT: "0"
   ATLAS_DECODE_TIME_SHARE: "0.05"
   ATLAS_DECODE_SHARE_MAX_CHUNK: "10240"
+  ATLAS_GLM_PREFILL_YIELD_MS: "200"
   ATLAS_MARCONI_PREFILL_ONLY: "1"
   ATLAS_GLM_PC_BRANCH: "1"
   ATLAS_GLM_PC_BRANCH_MIN: "512"
@@ -114,14 +117,16 @@ env:
   ATLAS_PREFIX_SUBBLOCK: "0"
   ATLAS_DFLASH_ASYNC_UPLOADS: "1"
   ATLAS_DFLASH_BATCH_DEPTH: "2:5,4:3,8:3,16:2,32:2,48:1"
+  ATLAS_DFLASH_CONF_NO_K2_PENALTY: "1"
   ATLAS_DFLASH_CONF_WIDTH: "1"
   ATLAS_DFLASH_CONV_TWIN: "nvfp4"
   ATLAS_DFLASH_CTX_ASYNC_POS: "1"
   ATLAS_DFLASH_CTX_NVFP4: "1"
   ATLAS_DFLASH_HEAD_TGEMM: "1"
+  ATLAS_DFLASH_HOT_VOCAB: "65536"
   ATLAS_DFLASH_NVFP4_HEAD: "1"
   ATLAS_DFLASH_NVFP4_TC: "1"
-  ATLAS_DFLASH_SKINNY_MAX_M: "16"
+  ATLAS_DFLASH_SKINNY_MAX_M: "64"
   ATLAS_DFLASH_SPEC_THINK: "1"
 
 distribution_config:

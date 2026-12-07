@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: Qwen/Qwen4-35B-A3B-FP8
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b
+container: ghcr.io/atlas-inf/atlas-gb10:sha-88f4b2b
 max_nodes: 1
 
 metadata:
@@ -25,7 +25,7 @@ metadata:
       - Live concurrency smoke (ISL=128 / OSL=128, code, T=0): C=1 27.8 tok/s
         (TTFT 483 ms), C=4 51.7 tok/s agg (5/5 OK, 0 errors).
 
-    For NVFP4 + DFlash2 speculative throughput (112-133 tok/s C=1, C=1..48),
+    For NVFP4 + DFlash2 speculative throughput (89.1 AA-AgentPerf, 117->475 C1..C32),
     use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
   maintainer: atlas-inf
   category: agent
@@ -33,7 +33,7 @@ metadata:
   model_dtype: fp8
   quantization: fp8
   kv_dtype: bf16
-  updated: "2026-12-06"
+  updated: "2026-12-07"
 
 env:
   ATLAS_MAX_BODY_BYTES: "268435456"
@@ -42,8 +42,12 @@ env:
   ATLAS_QWEN4EXP_HC_MMA: "1"
   ATLAS_QWEN4EXP_WIDE_FAST: "1"
   ATLAS_GDN_CHUNK_TC: "1"
+  ATLAS_QSA_SCORE_TC: "1"
+  ATLAS_QSA_PREFILL_FAST: "1"
+  ATLAS_QWEN4EXP_PREFILL_HOST_IDS: "1"
   ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
-  ATLAS_DECODE_SHARE_MAX_CHUNK: "1024"
+  ATLAS_DECODE_SHARE_MAX_CHUNK: "10240"
+  ATLAS_GLM_PREFILL_YIELD_MS: "200"
 
 distribution_config:
   models:
