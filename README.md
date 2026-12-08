@@ -56,9 +56,9 @@ The recipe catalogue mirrors the structure and prioritization on [atlasinference
 #### Qwen4 (Flagship)
 | Recipe | Model Checkpoint | Topology | Description |
 |---|---|:---:|---|
-| `qwen4-35b-a3b-nvfp4-dflash2` | `RadixArk/Qwen4-35B-A3B-NVFP4` + `RadixArk/Qwen4-35B-A3B-Dflash2` | Single GB10 | **DEFAULT QWEN4 FLAGSHIP**. 35B/3B hybrid GDN + QSA + mHC + 256-expert MoE + resident FP8 PLE, DFlash2 γ=8 (window 2048), Wave 1+2 stack (`QSA_PREFILL_FAST`, `HC_FP8`, batch-gated hot-vocab, `PREFILL_YIELD_MS=200`), pure BF16 KV (`sha-88f4b2b`); **89.1 tok/s** AA-AgentPerf (**8.0m**, #1), **117→311→475 tok/s** C=1..32, **0.26s** C4 stall gap |
-| `qwen4-35b-a3b-nvfp4` | `RadixArk/Qwen4-35B-A3B-NVFP4` | Single GB10 | Qwen4-35B-A3B NVFP4 with native MTP K=2 (no drafter download), Wave 1+2 stack (`QSA_PREFILL_FAST`, `HC_FP8`, `PREFILL_YIELD_MS=200`), pure BF16 KV (`sha-88f4b2b`); **61.0 tok/s** AA-AgentPerf (#1), **77→478 tok/s** C=1..32 |
-| `qwen4-35b-a3b-fp8` | `Qwen/Qwen4-35B-A3B-FP8` | Single GB10 | Official Alibaba FP8 checkpoint served natively via FP8 TC3 MoE + SM120 W8A8 prefill, resident FP8 PLE, BF16 KV, 64K default ctx (`sha-88f4b2b`) |
+| `qwen4-35b-a3b-nvfp4-dflash2` | `RadixArk/Qwen4-35B-A3B-NVFP4` + `RadixArk/Qwen4-35B-A3B-Dflash2` | Single GB10 | **DEFAULT QWEN4 FLAGSHIP**. Zero-env-var auto-profile (`sha-9952656`), DFlash2 γ=8 (window 2048), pure BF16 KV; **89.1 tok/s** AA-AgentPerf (**8.0m**, #1), **117→311→475 tok/s** C=1..32, **0.26s** C4 stall gap, **84.72** MLPerf BFCL ST-995 |
+| `qwen4-35b-a3b-nvfp4` | `RadixArk/Qwen4-35B-A3B-NVFP4` | Single GB10 | Zero-env-var auto-profile (`sha-9952656`), native MTP K=2 (no drafter, `--weight-overlay` ready for 12-07 MTP weights), pure BF16 KV; **61.0 tok/s** AA-AgentPerf (#1), **77→478 tok/s** C=1..32 |
+| `qwen4-35b-a3b-fp8` | `Qwen/Qwen4-35B-A3B-FP8` | Single GB10 | Official Alibaba FP8 served natively via FP8 TC3 MoE + SM120 W8A8 prefill, lossless auto-profile (`sha-9952656`), resident FP8 PLE, BF16 KV, 64K default ctx |
 
 #### Qwen3.8
 | Recipe | Model Checkpoint | Topology | Description |
