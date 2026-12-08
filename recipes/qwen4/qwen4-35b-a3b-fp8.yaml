@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: Qwen/Qwen4-35B-A3B-FP8
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-88f4b2b
+container: ghcr.io/atlas-inf/atlas-gb10:sha-9952656
 max_nodes: 1
 
 metadata:
@@ -10,22 +10,16 @@ metadata:
     QSA sparse attention + 4-stream mHC + 256-expert MoE + resident FP8 PLE,
     1M native context, vision) served natively on one NVIDIA GB10 (DGX Spark)
     via the official FP8 MoE loader, persistent FP8 TC3 decode/verify, and
-    SM120 W8A8 MoE prefill (atlas#470/#483).
+    SM120 W8A8 MoE prefill (atlas#470/#483/#513).
 
-    Runs BF16 KV with resident FP8 PLE n-gram table (ATLAS_PLE_RESIDENT=1),
-    target-specific PDL (ATLAS_QWEN4_35B_PDL=1), tensor-core mHC collapse
-    (ATLAS_QWEN4EXP_HC_MMA=1), wide fused GDN/MoE paths
-    (ATLAS_QWEN4EXP_WIDE_FAST=1), chunked tensor-core GDN prefill
-    (ATLAS_GDN_CHUNK_TC=1), and decode-share prefill chunk capping (atlas#471).
+    Zero-env-var GB10 auto-profile (sha-9952656) automatically detects Official
+    FP8 and enables ONLY the 61 lossless kernel/scheduler defaults (withholding
+    NVFP4-only BF16_TO_MXFP8 / HC_FP8 / W4A4 paths — zero weight requantization).
 
-    SPARKRUN VET (sparky GB10, 2026-12-06, ghcr.io/atlas-inf/atlas-gb10:sha-e735f1b):
-      - Clean boot via `sparkrun` in 28.5 s (max_model_len=65536, 42.7 GB free
-        after weights + 20.48 GB resident FP8 PLE self-check PASS).
-      - 0 unresolved kernel lookups, 0 ERROR/FATAL lines.
-      - Live concurrency smoke (ISL=128 / OSL=128, code, T=0): C=1 27.8 tok/s
-        (TTFT 483 ms), C=4 51.7 tok/s agg (5/5 OK, 0 errors).
+    LIVE-VETTED (sparky GB10, 2026-12-07, env -i zero ATLAS_* vars):
+      - Clean boot (`mode=fp8, 61 defaults set`, 0 NVFP4 levers armed, 0 unresolved kernels, 0 errors, T=0 2+2 -> 4).
 
-    For NVFP4 + DFlash2 speculative throughput (89.1 AA-AgentPerf, 117->475 C1..C32),
+    For NVFP4 + DFlash2 speculative throughput (89.1 AA-AgentPerf, 117->475 C1..C32, BFCL 84.72),
     use @atlas/qwen4-35b-a3b-nvfp4-dflash2.
   maintainer: atlas-inf
   category: agent
@@ -33,21 +27,7 @@ metadata:
   model_dtype: fp8
   quantization: fp8
   kv_dtype: bf16
-  updated: "2026-12-07"
-
-env:
-  ATLAS_MAX_BODY_BYTES: "268435456"
-  ATLAS_PLE_RESIDENT: "1"
-  ATLAS_QWEN4_35B_PDL: "1"
-  ATLAS_QWEN4EXP_HC_MMA: "1"
-  ATLAS_QWEN4EXP_WIDE_FAST: "1"
-  ATLAS_GDN_CHUNK_TC: "1"
-  ATLAS_QSA_SCORE_TC: "1"
-  ATLAS_QSA_PREFILL_FAST: "1"
-  ATLAS_QWEN4EXP_PREFILL_HOST_IDS: "1"
-  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
-  ATLAS_DECODE_SHARE_MAX_CHUNK: "10240"
-  ATLAS_GLM_PREFILL_YIELD_MS: "200"
+  updated: "2026-12-08"
 
 distribution_config:
   models:

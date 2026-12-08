@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: RadixArk/Qwen4-35B-A3B-NVFP4
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:sha-88f4b2b
+container: ghcr.io/atlas-inf/atlas-gb10:sha-9952656
 max_nodes: 1
 
 metadata:
@@ -11,123 +11,32 @@ metadata:
     context, vision), paired with RadixArk/Qwen4-35B-A3B-Dflash2 (gamma=8,
     window=2048) on one NVIDIA GB10 (DGX Spark).
 
-    Carries the full live-verified GB10 Wave 1 + Wave 2 stack (atlas#462-#473,
-    #483, #507, #510): fast exact FP32 QSA prefill + radix top-k
-    (ATLAS_QSA_PREFILL_FAST=1), host-tracked RoPE
-    (ATLAS_QWEN4EXP_PREFILL_HOST_IDS=1), single-GPU layer-sliced prefill yield
-    (ATLAS_GLM_PREFILL_YIELD_MS=200), block-32/128 FP8 mHC decode/verify
-    (ATLAS_QWEN4EXP_HC_FP8=1), fused QKV/QSA verify, batch-gated hot-vocab
-    DFlash2 (full 248K NVFP4 head at C=1..3, 65,536-row hot head at C>=4),
-    wide skinny-MMA batched propose (SKINNY_MAX_M=64), K2 penalty opt-out,
-    load-time BF16->MXFP8 GDN/QSA/shared, resident FP8 PLE, decode/verify
-    CUDA graphs, PDL, FP8 target lm_head, and pure BF16 KV.
+    Zero-env-var GB10 auto-profile (atlas#507, #510, #511, #513 -> sha-9952656):
+    all 87 verified NVFP4 + DFlash2 fast-path levers (fast FP32 QSA prefill,
+    PLE cuBLASLt prefill, single-GPU layer-sliced prefill yield=200ms, FP8 mHC,
+    fused QKV/QSA verify, batch-gated hot-vocab DFlash2, CUDA graphs, PDL, pure
+    BF16 KV) apply automatically at startup while preserving any user ATLAS_*=0
+    override.
 
-    LIVE-VETTED (sparky GB10, 2026-12-07, atlas#507 + #510 -> sha-88f4b2b,
+    LIVE-VETTED (sparky GB10, 2026-12-07, sha-9952656 / atlas#507-#513,
     RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0 + RadixArk/Qwen4-35B-A3B-Dflash2
     @ cb9d9b218715, pure BF16 KV, 0 unresolved kernels, 0 errors):
+      - MLPerf BFCL ST-995 (n=995, seed=42, T=0, zero overrides):
+        overall 84.72 / normalized 84.42 (hallucination 90.72, non_live 81.96, live 80.59).
       - AA-AgentPerf-Local (C=1, 168/168 valid turns, 0 failed):
         89.09 tok/s decode / 64.35 tok/s E2E / 8.00 min wall (+39.8% vs official SGLang 63.7).
-      - Concurrency ladder (ISL~140 / OSL=512, code, reasoning=none, n=2, 190/190 valid):
-        C1 117.0 (75.2 prose) | C8 311.4 | C32 475.1 agg tok/s.
+      - Concurrency ladder (ISL~140 / OSL=512, code, n=2):
+        C1 117.0 (151-166 STEP_TIMING) | C8 311.4 (379.7 burst) | C32 475.1 agg tok/s.
       - Staggered C4 mixed prefill+decode (3 decoders + cold 34K prompt):
-        0.264 s max visible decode gap (down from 1.78 s without yield, 6.7x lower).
-      - Cold prefill (cached_tokens=0): 4.6K @ 8K (+4.9%), 5.5K @ 16K, 5.7K @ 32K, 5.4K @ 64K.
+        0.264 s max visible decode gap (6.7x lower than without layer yield).
+      - Cold prefill (cached_tokens=0): 5.6K @ 16K, 5.8K @ 32K, 5.4K @ 64K, 4.8K @ 116K.
   maintainer: atlas-inf
   category: agent
   model_params: 35B
   model_dtype: nvfp4
   quantization: nvfp4
   kv_dtype: bf16
-  updated: "2026-12-07"
-
-env:
-  ATLAS_MAX_BODY_BYTES: "268435456"
-  ATLAS_PLE_RESIDENT: "1"
-  ATLAS_QWEN4_35B_PDL: "1"
-  ATLAS_SKINNY_MMA: "1"
-  ATLAS_VERIFY_PICK_PAR: "1"
-  ATLAS_STRICT_SPEC: "1"
-  ATLAS_GDN_CHUNK_TC: "1"
-  ATLAS_QSA_SCORE_TC: "1"
-  ATLAS_QSA_PREFILL_FAST: "1"
-  ATLAS_QWEN4EXP_BF16_TO_MXFP8: "1"
-  ATLAS_QWEN4EXP_MXFP8_DECODE: "1"
-  ATLAS_QWEN4EXP_MXFP8_SHARED: "1"
-  ATLAS_QWEN4EXP_PREFILL_W8A8: "1"
-  ATLAS_QWEN4EXP_PREFILL_W4A4: "1"
-  ATLAS_QWEN4EXP_DECODE_GRAPH: "1"
-  ATLAS_QWEN4EXP_DECODE_GRAPH_WIDE: "1"
-  ATLAS_QWEN4EXP_DECODE_FUSE: "1"
-  ATLAS_QWEN4EXP_EXACT_VERIFY: "1"
-  ATLAS_QWEN4EXP_EXACT_DEFER: "1"
-  ATLAS_QWEN4EXP_GDN_COMMIT_FUSE: "1"
-  ATLAS_QWEN4EXP_HC_FAST: "1"
-  ATLAS_QWEN4EXP_HC_FP8: "1"
-  ATLAS_QWEN4EXP_HC_MMA: "1"
-  ATLAS_QWEN4EXP_HC_STAGE_FIT: "1"
-  ATLAS_QWEN4EXP_HC_WIDE: "1"
-  ATLAS_QWEN4EXP_BATCH_FAST: "1"
-  ATLAS_QWEN4EXP_BATCH_SMALL: "1"
-  ATLAS_QWEN4EXP_MOE_TC: "1"
-  ATLAS_QWEN4EXP_MOE_NO_CLAMP: "1"
-  ATLAS_QWEN4EXP_W4_ROWS: "1"
-  ATLAS_QWEN4EXP_W4_ROWS_WIDE: "1"
-  ATLAS_QWEN4EXP_ROWS32_TILE: "1"
-  ATLAS_QWEN4EXP_WIDE_FAST: "1"
-  ATLAS_QWEN4EXP_BF16_M32: "1"
-  ATLAS_QWEN4EXP_LMHEAD_BATCHM: "1"
-  ATLAS_QWEN4EXP_QKV_ROWS_2D: "1"
-  ATLAS_QWEN4EXP_QSA_COMMIT_ROWS: "1"
-  ATLAS_QWEN4EXP_QSA_COMMIT_TABLE: "1"
-  ATLAS_QWEN4EXP_QSA_DECODE_ROWS: "1"
-  ATLAS_QWEN4EXP_QSA_KEY_ONLY: "1"
-  ATLAS_QWEN4EXP_QSA_REUSE: "1"
-  ATLAS_QWEN4EXP_QSA_TOPK_WIDE: "1"
-  ATLAS_QWEN4EXP_AUX_PINNED: "1"
-  ATLAS_QWEN4EXP_CKPT_AUX_SHARE: "1"
-  ATLAS_QWEN4EXP_FINISH_LEAF: "1"
-  ATLAS_QWEN4EXP_VERIFY_BT_PINNED: "1"
-  ATLAS_QWEN4EXP_PREFILL_MOE: "1"
-  ATLAS_QWEN4EXP_PREFILL_MOE_W2: "1"
-  ATLAS_QWEN4EXP_PREFILL_HC: "1"
-  ATLAS_QWEN4EXP_PREFILL_HC_SLAB: "512"
-  ATLAS_QWEN4EXP_PREFILL_HOST_IDS: "1"
-  ATLAS_QWEN4EXP_PREFILL_QSA_LEAN: "1"
-  ATLAS_QWEN4EXP_PREFILL_QSA_SCORE: "1"
-  ATLAS_QWEN4EXP_PREFILL_BA_ROWS: "1"
-  ATLAS_QWEN4EXP_PREFILL_GDN: "1"
-  ATLAS_QWEN4EXP_PREFILL_MULTI: "1"
-  ATLAS_QWEN4EXP_PREFILL_MULTI_CACHED: "1"
-  ATLAS_QWEN4EXP_PREFILL_MIDCHUNK_CKPT: "1"
-  ATLAS_QWEN4EXP_PREFILL_ROWINV: "1"
-  ATLAS_QWEN4EXP_PREFILL_GEMM_RASTER: "1"
-  ATLAS_PREFILL_BURST: "1"
-  ATLAS_PREFILL_CODISPATCH: "1"
-  ATLAS_PREFILL_CODISPATCH_SETTLE_MS: "3"
-  ATLAS_PREFILL_CODISPATCH_WINDOW_MS: "20"
-  ATLAS_PREFILL_QUEUE_FIRST_CHUNK: "1"
-  ATLAS_PREFILL_SRPT: "0"
-  ATLAS_DECODE_TIME_SHARE: "0.05"
-  ATLAS_DECODE_SHARE_MAX_CHUNK: "10240"
-  ATLAS_GLM_PREFILL_YIELD_MS: "200"
-  ATLAS_MARCONI_PREFILL_ONLY: "1"
-  ATLAS_GLM_PC_BRANCH: "1"
-  ATLAS_GLM_PC_BRANCH_MIN: "512"
-  ATLAS_GLM_PC_EVICT: "1"
-  ATLAS_PREFIX_SUBBLOCK: "0"
-  ATLAS_DFLASH_ASYNC_UPLOADS: "1"
-  ATLAS_DFLASH_BATCH_DEPTH: "2:5,4:3,8:3,16:2,32:2,48:1"
-  ATLAS_DFLASH_CONF_NO_K2_PENALTY: "1"
-  ATLAS_DFLASH_CONF_WIDTH: "1"
-  ATLAS_DFLASH_CONV_TWIN: "nvfp4"
-  ATLAS_DFLASH_CTX_ASYNC_POS: "1"
-  ATLAS_DFLASH_CTX_NVFP4: "1"
-  ATLAS_DFLASH_HEAD_TGEMM: "1"
-  ATLAS_DFLASH_HOT_VOCAB: "65536"
-  ATLAS_DFLASH_NVFP4_HEAD: "1"
-  ATLAS_DFLASH_NVFP4_TC: "1"
-  ATLAS_DFLASH_SKINNY_MAX_M: "64"
-  ATLAS_DFLASH_SPEC_THINK: "1"
+  updated: "2026-12-08"
 
 distribution_config:
   models:
