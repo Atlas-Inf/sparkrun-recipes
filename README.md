@@ -160,6 +160,12 @@ The recipe catalogue mirrors the structure and prioritization on [atlasinference
 |---|---|---|:---:|---|
 | **Ling-3.2-air** | `ling-3.2-air-spark` | `primitive-ai/Ling-3.2-air-NVFP4A16` | Single GB10 | 512-expert KDA + MLA MoE, SparkLing Spark mode (NVFP4 prefill/decode), native MTP drafting, prefix caching, BF16 KV, 256K context, text only |
 
+### 9. MiniCPM
+
+| Subfamily | Recipe | Model Checkpoint | Topology | Description |
+|---|---|---|:---:|---|
+| **MiniCPM-V 4.7** | `minicpm-v-4.7-35b-a3b-fp8` | `openbmb/MiniCPM-V-4.7-35B-A3B-FP8` | Single GB10 | 35B / 3B-active vision-language MoE: text, sliced full-resolution images, thinking, tool calls; ~78 tok/s, 32K context, BF16 KV. Needs atlas#533 |
+
 ---
 
 ## Directory Layout
@@ -201,6 +207,8 @@ recipes/
 │   └── inkling-2-mini-strict.yaml
 ├── ling/
 │   └── ling-3.2-air-spark.yaml
+├── minicpm-v/
+│   └── minicpm-v-4.7-35b-a3b-fp8.yaml
 ├── nemotron-3.5-super-vl/
 │   └── nemotron-3.5-super-vl-120b-a12b-nvfp4-dflash2.yaml
 ├── nemotron-3.5-lightning/

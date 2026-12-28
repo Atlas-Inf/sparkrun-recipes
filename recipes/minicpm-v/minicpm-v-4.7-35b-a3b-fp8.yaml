@@ -1,0 +1,47 @@
+recipe_version: "2"
+model: openbmb/MiniCPM-V-4.7-35B-A3B-FP8
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:main
+max_nodes: 1
+metadata:
+  description: |
+    OpenBMB vision MoE (35B, 3B active) — text, full-resolution images, thinking and tool calls on one GB10.
+    MiniCPM-V-4.7-35B-A3B from the official FP8 checkpoint: hybrid GDN + attention with its own vision tower. At load the
+    routed experts are requantized to NVFP4 and attention runs BF16.
+    No environment variables. Thinking is off by default; send chat_template_kwargs {"enable_thinking": true} to turn it on.
+    Not supported: video, the 4x downsample mode, the DSpark drafter (slower than plain decode today).
+    RECIPE VET (one GB10, 2026-12-28, sparkrun with this file and a local image holding the atlas#533 build at ff983adce):
+      scripts/devlab/minicpmv47_probe.py 9/9 (thinking on/off, exact tool call, one-crop / sliced / two images, follow-up,
+      two 7.8K-token recalls); decode 77-78 tok/s single stream, 7.8K-token prompt answered in 2.2 s.
+    MEASURED on an earlier build of the same port: BFCL ST-995 89.95 overall / 90.05 normalized, thinking off.
+    Needs an image with atlas#533.
+  maintainer: Atlas
+  category: agent
+  model_params: 35B-A3B
+  model_dtype: fp8
+  quantization: fp8
+  kv_dtype: bf16
+  updated: "2026-12-28"
+
+distribution_config:
+  models:
+    entries:
+      - name: openbmb/MiniCPM-V-4.7-35B-A3B-FP8
+
+defaults:
+  host: 0.0.0.0
+  port: 8888
+  served_model_name: minicpm-v-4.7
+  gpu_memory_utilization: 0.70
+  max_model_len: 32768
+  max_num_seqs: 4
+
+command: |
+  spark serve openbmb/MiniCPM-V-4.7-35B-A3B-FP8 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-num-seqs {max_num_seqs} --max-batch-size {max_num_seqs} \
+    --max-seq-len {max_model_len} \
+    --enable-prefix-caching \
+    --no-tui
