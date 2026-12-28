@@ -164,7 +164,7 @@ The recipe catalogue mirrors the structure and prioritization on [atlasinference
 
 | Subfamily | Recipe | Model Checkpoint | Topology | Description |
 |---|---|---|:---:|---|
-| **MiniCPM-V 4.7** | `minicpm-v-4.7-35b-a3b-fp8` | `openbmb/MiniCPM-V-4.7-35B-A3B-FP8` | Single GB10 | 35B / 3B-active vision-language MoE: text, sliced full-resolution images, thinking, tool calls; ~78 tok/s, 32K context, BF16 KV. Needs atlas#533 |
+| **MiniCPM-V 4.7** | `minicpm-v-4.7-35b-a3b-fp8` | `openbmb/MiniCPM-V-4.7-35B-A3B-FP8` | Single GB10 | 35B / 3B-active vision-language MoE: text, sliced full-resolution images, thinking, tool calls; ~77 tok/s, 32K context, BF16 KV |
 
 ---
 

@@ -1,7 +1,7 @@
 recipe_version: "2"
 model: openbmb/MiniCPM-V-4.7-35B-A3B-FP8
 runtime: atlas
-container: ghcr.io/atlas-inf/atlas-gb10:main
+container: ghcr.io/atlas-inf/atlas-gb10:sha-d80328b
 max_nodes: 1
 metadata:
   description: |
@@ -10,11 +10,11 @@ metadata:
     routed experts are requantized to NVFP4 and attention runs BF16.
     No environment variables. Thinking is off by default; send chat_template_kwargs {"enable_thinking": true} to turn it on.
     Not supported: video, the 4x downsample mode, the DSpark drafter (slower than plain decode today).
-    RECIPE VET (one GB10, 2026-12-28, sparkrun with this file and a local image holding the atlas#533 build at ff983adce):
+    RECIPE VET (one GB10, 2026-12-28, sparkrun with this recipe on this image, Atlas main d80328b0d):
       scripts/devlab/minicpmv47_probe.py 9/9 (thinking on/off, exact tool call, one-crop / sliced / two images, follow-up,
-      two 7.8K-token recalls); decode 77-78 tok/s single stream, 7.8K-token prompt answered in 2.2 s.
+      two 7.8K-token recalls); decode 77 tok/s single stream, 7.8K-token prompt answered in 2.2 s.
     MEASURED on an earlier build of the same port: BFCL ST-995 89.95 overall / 90.05 normalized, thinking off.
-    Needs an image with atlas#533.
+    Needs Atlas main d80328b0d (atlas#533) or later.
   maintainer: Atlas
   category: agent
   model_params: 35B-A3B
