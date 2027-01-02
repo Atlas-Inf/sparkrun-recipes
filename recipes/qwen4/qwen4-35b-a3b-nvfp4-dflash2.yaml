@@ -1,5 +1,5 @@
 recipe_version: "2"
-model: RadixArk/Qwen4-35B-A3B-NVFP4
+model: nvidia/Qwen4-35B-A3B-NVFP4
 runtime: atlas
 container: ghcr.io/atlas-inf/atlas-gb10:sha-9952656
 max_nodes: 1
@@ -17,6 +17,10 @@ metadata:
     fused QKV/QSA verify, batch-gated hot-vocab DFlash2, CUDA graphs, PDL, pure
     BF16 KV) apply automatically at startup while preserving any user ATLAS_*=0
     override.
+
+    The default checkpoint is the NVIDIA NVFP4 pack. The benchmark provenance
+    below is historical and was measured on the RadixArk main checkpoint; no new
+    NVIDIA-pack benchmark result is claimed here.
 
     LIVE-VETTED (sparky GB10, 2026-12-07, sha-9952656 / atlas#507-#513,
     RadixArk/Qwen4-35B-A3B-NVFP4 @ 7d83fac3c8f0 + RadixArk/Qwen4-35B-A3B-Dflash2
@@ -41,7 +45,7 @@ metadata:
 distribution_config:
   models:
     entries:
-      - name: RadixArk/Qwen4-35B-A3B-NVFP4
+      - name: nvidia/Qwen4-35B-A3B-NVFP4
       - name: RadixArk/Qwen4-35B-A3B-Dflash2
 
 defaults:
@@ -53,7 +57,7 @@ defaults:
   gpu_memory_utilization: 0.85
 
 command: |
-  spark serve RadixArk/Qwen4-35B-A3B-NVFP4 \
+  spark serve nvidia/Qwen4-35B-A3B-NVFP4 \
     --host {host} --port {port} --model-name {served_model_name} \
     --kernel-target qwen4-35b-a3b \
     --gpu-memory-utilization {gpu_memory_utilization} \
