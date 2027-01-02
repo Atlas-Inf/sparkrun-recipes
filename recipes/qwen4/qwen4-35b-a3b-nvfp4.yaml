@@ -1,5 +1,5 @@
 recipe_version: "2"
-model: RadixArk/Qwen4-35B-A3B-NVFP4
+model: nvidia/Qwen4-35B-A3B-NVFP4
 runtime: atlas
 container: ghcr.io/atlas-inf/atlas-gb10:sha-9952656
 max_nodes: 1
@@ -14,8 +14,13 @@ metadata:
     Zero-env-var GB10 auto-profile (atlas#507-#513 -> sha-9952656): all
     verified NVFP4 + MTP fast-path levers (fast FP32 QSA prefill, PLE cuBLASLt,
     layer-sliced prefill yield=200ms, FP8 mHC, CUDA graphs, PDL, pure BF16 KV)
-    apply automatically at startup; supports --weight-overlay (atlas#512) for
-    drop-in 12-07 MTP weight overlays.
+    apply automatically at startup. The NVIDIA pack already includes the upstream
+    12-07 MTP weights; --weight-overlay (atlas#512) remains available for custom
+    overlays.
+
+    The default checkpoint is the NVIDIA NVFP4 pack. The benchmark results below
+    are historical measurements made with the RadixArk NVFP4 pack; no new
+    NVIDIA-pack benchmark result is claimed here.
 
     LIVE-VETTED (sparky GB10, 2026-12-07, pure BF16 KV, 0 errors):
       - AA-AgentPerf-Local (C=1, 168/168 valid): 61.0 tok/s (#1 MTP, beats official vLLM 53.5 & SGLang 52.5).
@@ -34,7 +39,7 @@ metadata:
 distribution_config:
   models:
     entries:
-      - name: RadixArk/Qwen4-35B-A3B-NVFP4
+      - name: nvidia/Qwen4-35B-A3B-NVFP4
 
 defaults:
   port: 8888
@@ -45,7 +50,7 @@ defaults:
   gpu_memory_utilization: 0.85
 
 command: |
-  spark serve RadixArk/Qwen4-35B-A3B-NVFP4 \
+  spark serve nvidia/Qwen4-35B-A3B-NVFP4 \
     --host {host} --port {port} --model-name {served_model_name} \
     --kernel-target qwen4-35b-a3b \
     --gpu-memory-utilization {gpu_memory_utilization} \
